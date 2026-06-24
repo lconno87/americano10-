@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Padel Americano Edition</title>
+    
+    <!-- External Libraries for Charting and PDF Export -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0f172a;           
+            --surface: #1e293b;      
+            --surface-alt: #334155;  
+            --primary: #10b981;      
+            --primary-hover: #059669;
+            --text: #f8fafc;         
+            --text-dim: #94a3b8;     
+            --border: #334155;
+            --up: #10b981;
+            --down: #ef4444;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px 10px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 5px;
+        }
+
+        .header h1 span {
+            color: var(--primary);
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--surface-alt);
+            color: var(--text-dim);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .viewer-banner {
+            display: none;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        /* --- Tab Navigation System --- */
+        .tabs-nav {
+            display: none; 
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            background: var(--surface);
+            padding: 6px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 12px 6px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .tab-btn.active {
+            color: #0f172a;
+            background: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        /* --- Setup view Container --- */
+        #setup-screen {
+            background: var(--surface);
+            padding: 35px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        #setup-screen h2 {
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"], input[type="number"], select.form-select {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+        
+        select.form-select {
+            cursor: pointer;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus, select.form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        /* --- UI Controls & Global Action Buttons --- */
+        .btn {
+            background-color: var(--primary);
+            color: #0f172a;
+            border: none;
+            padding: 14px 24px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover:not(:disabled) { background-color: #0cf3a7; }
+        .btn:active:not(:disabled) { transform: scale(0.99); }
+        .btn-danger { background-color: #ef4444; color: white; }
+        .btn-danger:hover:not(:disabled) { background-color: #dc2626; }
+        .btn-warning { background-color: #f59e0b; color: white; }
+        .btn-warning:hover:not(:disabled) { background-color: #d97706; }
+        .btn-blue { background-color: #3b82f6; color: white; margin-top: 15px; }
+        .btn-blue:hover:not(:disabled) { background-color: #2563eb; }
+
+        .btn:disabled {
+            background-color: var(--surface-alt);
+            color: var(--text-dim);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .panel {
+            background: var(--surface);
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- Active Match Layout Architecture --- */
+        .match-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+        }
+
+        .team-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+
+        .team-names {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .vs-divider {
+            text-align: center;
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 800;
+            background: var(--surface-alt);
+            width: 35px;
+            margin: 4px auto;
+            border-radius: 4px;
+            padding: 2px 0;
+        }
+
+        .score-input {
+            width: 80px;
+            padding: 10px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* --- League Table Display --- */
+        .pdf-export-container {
+            background: var(--surface);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text-dim);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td { font-size: 1.05rem; }
+
+        .rank-col {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+
+        .trend-up { color: var(--up); }
+        .trend-down { color: var(--down); }
+        .trend-flat { color: var(--border); }
+
+        .player-name { font-weight: 600; }
+        .stats-col { color: var(--text-dim); letter-spacing: 1px; }
+        .pts-col { font-weight: 800; color: var(--primary); font-size: 1.2rem; text-align: right; }
+        th.right-align { text-align: right; }
+
+        tbody tr:first-child .player-name, 
+        tbody tr:first-child .pts-col {
+            color: #fbbf24; 
+        }
+
+        .admin-controls {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* --- Chart Container --- */
+        .chart-wrapper {
+            background: #ffffff; 
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            position: relative;
+            height: 60vh; 
+            min-height: 400px;
+            width: 100%;
+        }
+
+        /* --- QR Code Display Component --- */
+        .qr-section {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .qr-wrapper {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .qr-section p {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            font-weight: 600;
+        }
+
+        /* --- Upcoming & Historical Fixtures List --- */
+        .fixture-round-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .fixture-round-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .fixture-current {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .fixture-current h3 { color: var(--primary); }
+        .fixture-completed { opacity: 0.55; }
+        
+        .fixture-match-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .fixture-match-row:last-child { border-bottom: none; }
+        .fix-team { font-weight: 600; font-size: 1rem; }
+        .text-right { text-align: right; }
+        
+        .fix-score {
+            background: var(--bg);
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--primary);
+            min-width: 70px;
+            text-align: center;
+            margin: 0 15px;
+            border: 1px solid var(--border);
+        }
+
+        /* --- Print-Friendly PDF Overrides --- */
+        .pdf-exporting {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            width: 1000px !important; 
+            max-width: none !important;
+            padding: 20px !important;
+        }
+
+        .pdf-exporting th, 
+        .pdf-exporting td, 
+        .pdf-exporting .player-name, 
+        .pdf-exporting .pts-col,
+        .pdf-exporting .stats-col {
+            color: #000000 !important; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="viewer-banner" class="viewer-banner">👁️ YOU ARE VIEWING A LIVE SHARED LEADERBOARD</div>
+
+        <div class="header">
+            <h1>🏆 PADEL <span>AMERICANO</span></h1>
+            <div class="badge">12 Players • 11 Rounds</div>
+        </div>
+
+        <div class="tabs-nav" id="tournament-tabs">
+            <button class="tab-btn active" id="btn-tab-matches" onclick="switchTab('tab-matches')">🎾 Match Entry</button>
+            <button class="tab-btn" id="btn-tab-leaderboard" onclick="switchTab('tab-leaderboard')">📊 League Table</button>
+            <button class="tab-btn" id="btn-tab-timeline" onclick="switchTab('tab-timeline')">📈 Timeline</button>
+            <button class="tab-btn" id="btn-tab-fixtures" onclick="switchTab('tab-fixtures')">📅 Fixtures</button>
+        </div>
+
+        <div id="setup-screen">
+            <h2>Register Competitors</h2>
+            <div class="players-grid" id="setup-players">
+                <!-- Players injected via JS -->
+            </div>
+            <button class="btn" onclick="startTournament()">Generate Tournament Schedule</button>
+        </div>
+
+        <div id="tab-matches" class="tab-content">
+            <div class="panel">
+                <h2 id="round-header">Match Entry</h2>
+                <div id="matches-container"></div>
+                <button class="btn" id="submit-btn" onclick="submitRound()" style="margin-top: 15px;">Secure & Submit Scores</button>
+            </div>
+        </div>
+
+        <div id="tab-leaderboard" class="tab-content">
+            <div class="panel">
+                <h2>Current Standings</h2>
+                
+                <div id="pdf-leaderboard-target" class="pdf-export-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Competitor</th>
+                                <th>W - L - D</th>
+                                <th class="right-align">Total Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body"></tbody>
+                    </table>
+                </div>
+
+                <button class="btn btn-blue" onclick="exportToPDF('pdf-leaderboard-target', 'Padel_League_Standings.pdf')">
+                    📄 Export Table to PDF
+                </button>
+                
+                <div class="admin-controls" id="admin-controls">
+                    <button class="btn btn-warning" onclick="undoRound()">↩ Undo Last Round</button>
+                    <button class="btn btn-danger" onclick="resetTournament()">✖ Reset System</button>
+                </div>
+
+                <div class="qr-section" id="qr-section">
+                    <div class="qr-wrapper" id="qrcode"></div>
+                    <p>📸 Players scan to track this live leaderboard on their phone!</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-timeline" class="tab-content">
+            <div class="panel">
+                <h2>Rank Timeline Tracker</h2>
+                <p style="color: var(--text-dim); margin-bottom: 15px; font-size: 0.9rem;">Watch the rise and fall of competitors as rounds progress.</p>
+                
+                <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <select id="timeline-player-filter" class="form-select" onchange="updateTimelineChart()" style="flex: 1; min-width: 200px;">
+                        <option value="all">Show All Players</option>
+                    </select>
+                    <button class="btn btn-warning" id="btn-play-timeline" onclick="playTimelineAnimation()" style="width: auto; margin: 0; padding: 12px 20px;">
+                        ▶️ Play
+                    </button>
+                    <button class="btn btn-blue" id="btn-export-video" onclick="recordTimelineVideo()" style="width: auto; margin: 0; padding: 12px 20px;">
+                        🎥 Export as Video
+                    </button>
+                </div>
+
+                <div id="pdf-timeline-target" class="chart-wrapper">
+                    <canvas id="rankChart"></canvas>
+                </div>
+
+                <button class="btn btn-blue" onclick="exportToPDF('pdf-timeline-target', 'Padel_Rank_Timeline.pdf')">
+                    📄 Export Chart to PDF
+                </button>
+            </div>
+        </div>
+
+        <div id="tab-fixtures" class="tab-content">
+            <div id="fixtures-container"></div>
+        </div>
+
+    </div>
+
+    <script>
+        let players = [];
+        let currentRound = 0;
+        let matchHistory = [];
+        let isViewer = false;
+        let rankChartInstance = null; 
+        let animationInterval = null; 
+
+        const TOTAL_ROUNDS = 11;
+        
+        const chartColors = [
+            '#ef4444', '#f97316', '#f59e0b', '#84cc16', 
+            '#10b981', '#06b6d4', '#3b82f6', '#6366f1', 
+            '#8b5cf6', '#d946ef', '#f43f5e', '#64748b'
+        ];
+
+        window.onload = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('p')) {
+                isViewer = true;
+                document.getElementById('viewer-banner').style.display = 'block';
+                document.getElementById('setup-screen').style.display = 'none';
+                document.getElementById('admin-controls').style.display = 'none';
+                document.getElementById('btn-tab-matches').style.display = 'none';
+                document.getElementById('qr-section').style.display = 'none';
+                
+                document.getElementById('tournament-tabs').style.gridTemplateColumns = 'repeat(3, 1fr)';
+                document.getElementById('tournament-tabs').style.display = 'grid';
+
+                players = urlParams.get('p').split(',');
+                populatePlayerDropdown();
+
+                if (urlParams.has('s') && urlParams.get('s').trim() !== "") {
+                    const flatScores = urlParams.get('s').split(',').map(Number);
+                    reconstructHistory(flatScores);
+                }
+                
+                switchTab('tab-leaderboard');
+                updateLeaderboard();
+                return;
+            }
+
+            const setupDiv = document.getElementById('setup-players');
+            for(let i = 0; i < 12; i++) {
+                setupDiv.innerHTML += `<input type="text" id="player-${i}" placeholder="Player ${i+1}">`;
+            }
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).style.display = 'block';
+            
+            const btn = document.getElementById(`btn-${tabId}`);
+            if (btn) btn.classList.add('active');
+
+            if(tabId === 'tab-fixtures') renderFixturesList();
+        }
+
+        function populatePlayerDropdown() {
+            const dropdown = document.getElementById('timeline-player-filter');
+            dropdown.innerHTML = '<option value="all">Show All Players</option>';
+            players.forEach((player, index) => {
+                dropdown.innerHTML += `<option value="${index}">${player}</option>`;
+            });
+        }
+
+        function startTournament() {
+            players = [];
+            for(let i = 0; i < 12; i++) {
+                let name = document.getElementById(`player-${i}`).value.trim() || `Player ${i+1}`;
+                players.push(name);
+            }
+            
+            populatePlayerDropdown();
+
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('tournament-tabs').style.display = 'grid';
+            
+            currentRound = 0;
+            matchHistory = [];
+            switchTab('tab-matches');
+            renderRound();
+            updateLeaderboard();
+        }
+
+        // Perfect 12-player schedule matrix
+        function getRoundMatches(r) {
+            const schedule = [
+                [{ team1: [0, 1], team2: [2, 3] }, { team1: [4, 5], team2: [6, 7] }, { team1: [8, 9], team2: [10, 11] }],
+                [{ team1: [0, 2], team2: [4, 6] }, { team1: [1, 5], team2: [3, 7] }, { team1: [8, 10], team2: [9, 11] }],
+                [{ team1: [0, 3], team2: [5, 8] }, { team1: [1, 6], team2: [2, 7] }, { team1: [4, 9], team2: [10, 11] }],
+                [{ team1: [0, 4], team2: [7, 10] }, { team1: [1, 2], team2: [5, 9] }, { team1: [3, 6], team2: [8, 11] }],
+                [{ team1: [0, 5], team2: [9, 2] }, { team1: [1, 7], team2: [4, 8] }, { team1: [3, 10], team2: [6, 11] }],
+                [{ team1: [0, 6], team2: [1, 11] }, { team1: [2, 4], team2: [3, 5] }, { team1: [7, 9], team2: [8, 10] }],
+                [{ team1: [0, 7], team2: [3, 9] }, { team1: [1, 8], team2: [5, 6] }, { team1: [2, 10], team2: [4, 11] }],
+                [{ team1: [0, 8], team2: [6, 2] }, { team1: [1, 4], team2: [10, 7] }, { team1: [3, 9], team2: [5, 11] }],
+                [{ team1: [0, 9], team2: [10, 4] }, { team1: [1, 3], team2: [8, 2] }, { team1: [5, 7], team2: [6, 11] }],
+                [{ team1: [0, 10], team2: [8, 5] }, { team1: [1, 9], team2: [6, 4] }, { team1: [2, 3], team2: [7, 11] }],
+                [{ team1: [0, 11], team2: [1, 10] }, { team1: [2, 5], team2: [4, 7] }, { team1: [3, 8], team2: [6, 9] }]
+            ];
+            return schedule[r];
+        }
+
+        function renderRound() {
+            const header = document.getElementById('round-header');
+            const container = document.getElementById('matches-container');
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (currentRound >= TOTAL_ROUNDS) {
+                header.innerHTML = "🏆 Tournament Completed";
+                container.innerHTML = "<p style='text-align:center; padding: 40px 0; color: var(--text-dim); font-weight:600;'>All rounds finished. Review standings on the League Table!</p>";
+                submitBtn.style.display = 'none';
+                return;
+            }
+
+            submitBtn.style.display = 'block';
+            header.innerHTML = `Active Slate: Round <span style="color:var(--primary)">${currentRound + 1}</span> <span style="color:var(--text-dim); font-size: 1rem">/ ${TOTAL_ROUNDS}</span>`;
+            container.innerHTML = '';
+
+            const matches = getRoundMatches(currentRound);
+
+            matches.forEach((match, index) => {
+                container.innerHTML += `
+                    <div class="match-card">
+                        <div class="team-row">
+                            <span class="team-names">${players[match.team1[0]]} & ${players[match.team1[1]]}</span>
+                            <input type="number" min="0" class="score-input" id="t1-score-${index}" placeholder="0">
+                        </div>
+                        <div class="vs-divider">VS</div>
+                        <div class="team-row">
+                            <span class="team-names">${players[match.team2[0]]} & ${players[match.team2[1]]}</span>
+                            <input type="number" min="0" class="score-input" id="t2-score-${index}" placeholder="0">
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function submitRound() {
+            const matches = getRoundMatches(currentRound);
+            const roundResults = [];
+
+            for (let i = 0; i < 3; i++) {
+                const t1Score = parseInt(document.getElementById(`t1-score-${i}`).value);
+                const t2Score = parseInt(document.getElementById(`t2-score-${i}`).value);
+
+                if (isNaN(t1Score) || isNaN(t2Score)) {
+                    alert("Validation Error: Please fill all active game lines prior to validation.");
+                    return;
+                }
+
+                roundResults.push({
+                    team1: matches[i].team1,
+                    team2: matches[i].team2,
+                    t1Score: t1Score,
+                    t2Score: t2Score
+                });
+            }
+
+            matchHistory.push(roundResults);
+            currentRound++;
+            renderRound();
+            updateLeaderboard();
+            switchTab('tab-leaderboard'); 
+        }
+
+        function undoRound() {
+            if (currentRound === 0) return alert("Operation Error: No data entries recorded yet.");
+            if(confirm("Reverse the last round submission data?")) {
+                matchHistory.pop();
+                currentRound--;
+                renderRound();
+                updateLeaderboard();
+                switchTab('tab-matches');
+            }
+        }
+
+        function resetTournament() {
+            if(confirm("🚨 CRITICAL WARNING: This deletes all data. Reset?")) {
+                window.location.search = ''; 
+                window.location.reload();
+            }
+        }
+
+        function calculateStats(history) {
+            let stats = new Array(12).fill(0).map(() => ({ points: 0, wins: 0, losses: 0, draws: 0 }));
+            
+            history.forEach(round => {
+                round.forEach(match => {
+                    let t1w = match.t1Score > match.t2Score ? 1 : 0;
+                    let t1l = match.t1Score < match.t2Score ? 1 : 0;
+                    let t1d = match.t1Score === match.t2Score ? 1 : 0;
+
+                    let t2w = match.t2Score > match.t1Score ? 1 : 0;
+                    let t2l = match.t2Score < match.t1Score ? 1 : 0;
+                    let t2d = match.t2Score === match.t1Score ? 1 : 0;
+
+                    match.team1.forEach(p => {
+                        stats[p].points += match.t1Score;
+                        stats[p].wins += t1w;
+                        stats[p].losses += t1l;
+                        stats[p].draws += t1d;
+                    });
+                    
+                    match.team2.forEach(p => {
+                        stats[p].points += match.t2Score;
+                        stats[p].wins += t2w;
+                        stats[p].losses += t2l;
+                        stats[p].draws += t2d;
+                    });
+                });
+            });
+            return stats;
+        }
+
+        function updateLeaderboard() {
+            let currentStats = calculateStats(matchHistory);
+            let rankedPlayers = players.map((name, index) => ({
+                id: index,
+                name: name,
+                points: currentStats[index].points,
+                wins: currentStats[index].wins,
+                losses: currentStats[index].losses,
+                draws: currentStats[index].draws
+            }));
+
+            let prevRanks = {};
+            if (matchHistory.length > 1) {
+                let prevStats = calculateStats(matchHistory.slice(0, -1));
+                let prevRanked = players.map((name, index) => ({
+                    id: index,
+                    points: prevStats[index].points,
+                    wins: prevStats[index].wins
+                }));
+                prevRanked.sort((a, b) => b.points - a.points || b.wins - a.wins);
+                prevRanked.forEach((p, rankIndex) => {
+                    prevRanks[p.id] = rankIndex + 1;
+                });
+            }
+
+            rankedPlayers.sort((a, b) => b.points - a.points || b.wins - a.wins);
+
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            rankedPlayers.forEach((player, index) => {
+                const currentRank = index + 1;
+                let trendIcon = '➔';
+                let trendClass = 'trend-flat';
+
+                if (matchHistory.length > 1 && prevRanks[player.id]) {
+                    const oldRank = prevRanks[player.id];
+                    if (currentRank < oldRank) {
+                        trendIcon = '▲';
+                        trendClass = 'trend-up';
+                    } else if (currentRank > oldRank) {
+                        trendIcon = '▼';
+                        trendClass = 'trend-down';
+                    }
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <div class="rank-col">
+                                <span>${currentRank}</span>
+                                <span class="${trendClass}" style="font-size:0.75rem;">${trendIcon}</span>
+                            </div>
+                        </td>
+                        <td class="player-name">${player.name}</td>
+                        <td class="stats-col">${player.wins}W - ${player.losses}L - ${player.draws}D</td>
+                        <td class="pts-col">${player.points}</td>
+                    </tr>
+                `;
+            });
+
+            if (!isViewer) {
+                generateShareQRCode();
+            }
+
+            if (animationInterval) clearInterval(animationInterval);
+            const playBtn = document.getElementById('btn-play-timeline');
+            if (playBtn) {
+                playBtn.disabled = false;
+                playBtn.innerHTML = "▶️ Play";
+            }
+            updateTimelineChart(currentRound);
+        }
+
+        function updateTimelineChart(maxRound = currentRound) {
+            const chartCanvas = document.getElementById('rankChart');
+            if (!chartCanvas) return;
+            const ctx = chartCanvas.getContext('2d');
+            
+            const filterValue = document.getElementById('timeline-player-filter').value;
+
+            let labels = [];
+            const allDatasets = players.map((name, index) => ({
+                id: index,
+                label: name,
+                data: [],
+                borderColor: chartColors[index],
+                backgroundColor: chartColors[index],
+                tension: 0.2, 
+                borderWidth: 3,
+                pointRadius: 4,
+                fill: false
+            }));
+
+            for (let r = 1; r <= maxRound; r++) {
+                labels.push(`R${r}`);
+                let partialHistory = matchHistory.slice(0, r);
+                let stats = calculateStats(partialHistory);
+                
+                let ranked = players.map((n, idx) => ({
+                    id: idx,
+                    points: stats[idx].points,
+                    wins: stats[idx].wins
+                }));
+                
+                ranked.sort((a, b) => b.points - a.points || b.wins - a.wins);
+                
+                ranked.forEach((p, rankIndex) => {
+                    allDatasets[p.id].data.push(rankIndex + 1);
+                });
+            }
+
+            let datasetsToRender = allDatasets;
+            if (filterValue !== 'all') {
+                const selectedId = parseInt(filterValue);
+                datasetsToRender = [allDatasets[selectedId]];
+            }
+
+            if (rankChartInstance) {
+                rankChartInstance.data.labels = labels;
+                rankChartInstance.data.datasets = datasetsToRender;
+                rankChartInstance.update();
+            } else {
+                rankChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels, datasets: datasetsToRender },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false, 
+                        scales: {
+                            y: {
+                                reverse: true, 
+                                min: 1,
+                                max: 12,
+                                ticks: { stepSize: 1 }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 12, padding: 15 }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function playTimelineAnimation() {
+            return new Promise((resolve) => {
+                if (currentRound === 0) {
+                    alert("No rounds have been completed yet to animate.");
+                    resolve();
+                    return;
+                }
+                
+                const btn = document.getElementById('btn-play-timeline');
+                if(btn) { btn.disabled = true; btn.innerHTML = "⏳ Playing..."; }
+
+                if (animationInterval) clearInterval(animationInterval);
+
+                let renderStep = 1;
+                
+                animationInterval = setInterval(() => {
+                    updateTimelineChart(renderStep);
+                    renderStep++;
+
+                    if (renderStep > currentRound) {
+                        clearInterval(animationInterval);
+                        if(btn) { btn.disabled = false; btn.innerHTML = "▶️ Play"; }
+                        resolve();
+                    }
+                }, 800);
+            });
+        }
+
+        async function recordTimelineVideo() {
+            if (currentRound === 0) return alert("No rounds to record.");
+            
+            const btn = document.getElementById('btn-export-video');
+            btn.disabled = true;
+            btn.innerHTML = "🎥 Recording...";
+
+            const canvas = document.getElementById('rankChart');
+            const stream = canvas.captureStream(30); 
+            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            const chunks = [];
+
+            recorder.ondataavailable = e => chunks.push(e.data);
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Padel_Timeline_Animation.webm';
+                a.click();
+                btn.disabled = false;
+                btn.innerHTML = "🎥 Export as Video";
+            };
+
+            recorder.start();
+            await playTimelineAnimation();
+            recorder.stop();
+        }
+
+        function generateShareQRCode() {
+            const flatScores = [];
+            matchHistory.forEach(round => {
+                round.forEach(match => {
+                    flatScores.push(match.t1Score, match.t2Score);
+                });
+            });
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const pParam = encodeURIComponent(players.join(','));
+            const sParam = flatScores.join(',');
+            
+            let shareUrl = `${baseUrl}?p=${pParam}`;
+            if (flatScores.length > 0) {
+                shareUrl += `&s=${sParam}`;
+            }
+
+            const imgTag = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(shareUrl)}" alt="Live QR Code Setup" style="display:block;">`;
+
+            const qrWrapperLeaderboard = document.getElementById('qrcode');
+            if (qrWrapperLeaderboard) {
+                qrWrapperLeaderboard.innerHTML = imgTag;
+            }
+        }
+
+        function reconstructHistory(flatScores) {
+            matchHistory = [];
+            let scoreIdx = 0;
+            const matchesToProcess = Math.floor(flatScores.length / 2);
+            const completedRoundsCount = Math.floor(matchesToProcess / 3);
+
+            for (let r = 0; r < completedRoundsCount; r++) {
+                const scheme = getRoundMatches(r);
+                const roundResults = [];
+                for (let m = 0; m < 3; m++) {
+                    let t1 = flatScores[scoreIdx++];
+                    let t2 = flatScores[scoreIdx++];
+                    roundResults.push({
+                        team1: scheme[m].team1,
+                        team2: scheme[m].team2,
+                        t1Score: t1,
+                        t2Score: t2
+                    });
+                }
+                matchHistory.push(roundResults);
+                currentRound++;
+            }
+        }
+
+        function renderFixturesList() {
+            const container = document.getElementById('fixtures-container');
+            container.innerHTML = '';
+
+            for (let r = 0; r < TOTAL_ROUNDS; r++) {
+                const matches = getRoundMatches(r);
+                const isCompleted = r < currentRound;
+                const isActive = r === currentRound;
+
+                let cardClass = "fixture-round-card";
+                let badgeText = "Upcoming Lineup";
+
+                if (isCompleted) {
+                    cardClass += " fixture-completed";
+                    badgeText = "Finished";
+                } else if (isActive) {
+                    cardClass += " fixture-current";
+                    badgeText = "Live Court State";
+                }
+
+                let roundHtml = `
+                    <div class="${cardClass}">
+                        <h3>Round ${r + 1} <span style="font-size:0.85rem; font-weight:600; opacity:0.8;">${badgeText}</span></h3>
+                `;
+
+                matches.forEach((match, index) => {
+                    let displayScore = "VS";
+                    if (isCompleted && matchHistory[r] && matchHistory[r][index]) {
+                        displayScore = `${matchHistory[r][index].t1Score} - ${matchHistory[r][index].t2Score}`;
+                    }
+
+                    roundHtml += `
+                        <div class="fixture-match-row">
+                            <div class="fix-team">${players[match.team1[0]]} & ${players[match.team1[1]]}</div>
+                            <div class="fix-score">${displayScore}</div>
+                            <div class="fix-team text-right">${players[match.team2[0]]} & ${players[match.team2[1]]}</div>
+                        </div>
+                    `;
+                });
+
+                roundHtml += `</div>`;
+                container.innerHTML += roundHtml;
+            }
+        }
+
+        function exportToPDF(elementId, filename) {
+            const element = document.getElementById(elementId);
+            element.classList.add('pdf-exporting');
+
+            const options = {
+                margin:       0.4,
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 1 },
+                html2canvas:  { 
+                    scale: 2, 
+                    useCORS: true,
+                    scrollY: 0,             
+                    windowWidth: 1200       
+                },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+
+            html2pdf().set(options).from(element).save().then(() => {
+                element.classList.remove('pdf-exporting');
+            });
+        }
+    </script>
+</body>
+</html>
